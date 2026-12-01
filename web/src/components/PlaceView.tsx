@@ -26,12 +26,15 @@ export function PlaceView({
   trigger,
   tour,
   scannedLabel,
+  qrLimitSec,
 }: {
   poi: Poi;
   content: SyncData | null;
   trigger: 'qr' | 'manual';
   tour?: Tour;
   scannedLabel?: string | null;
+  /** Mở bằng mã QR: chỉ dùng được trong số giây này, hết giờ phải quét lại mã. */
+  qrLimitSec?: number;
 }) {
   const t = useT();
   const { lang, setLang, ui } = useLang();
@@ -71,6 +74,20 @@ export function PlaceView({
       window.location.reload();
     }
   }
+  // Giới hạn thời gian sau khi quét QR. Điểm có phí đã mua thì không giới hạn.
+  const limited = !!qrLimitSec && !unlocked;
+  const [left, setLeft] = useState(qrLimitSec ?? 0);
+  useEffect(() => {
+    if (!limited) return;
+    const end = Date.now() + (qrLimitSec ?? 0) * 1000;
+    setLeft(qrLimitSec ?? 0);
+    const id = setInterval(() => {
+      const s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      setLeft(s);
+      if (s === 0) clearInterval(id);
+    }, 250);
+    return () => clearInterval(id);
+  }, [limited, qrLimitSec, basePoi.id]);
   const photo = poiPhoto(poi);
   const available = LANGS.filter((l) => poi.translations.some((x) => x.language_code === l.code && x.narration_text.trim()));
   const missing = tr && tr.language_code !== lang;
@@ -90,6 +107,21 @@ export function PlaceView({
     return p ? poiTitle(p, lang) : '';
   };
 
+  if (limited && left === 0) {
+    return (
+      <div className="wrap page-narrow qr-het-gio">
+        <QrCode size={48} aria-hidden="true" />
+        <h1 className="page-title">{t({ vi: 'Đã hết 1 phút nghe', en: 'Your 1 minute is up' })}</h1>
+        <p className="lead">
+          {t({
+            vi: `Mỗi lần quét mã chỉ nghe được 1 phút. Muốn nghe tiếp về ${title}, bạn quét lại mã QR tại trạm nhé.`,
+            en: `Each scan gives you 1 minute of listening. To keep listening to ${title}, scan the QR code at the stop again.`,
+          })}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className={`place pg-place${poi.locked ? '' : ' has-player'}`}>
       {scannedLabel !== undefined && (
@@ -99,6 +131,11 @@ export function PlaceView({
             <span>
               {t({ vi: 'Bạn vừa quét mã tại', en: 'You scanned the code at' })} <b>{scannedLabel || title}</b>
             </span>
+            {limited && (
+              <span className={`qr-dem-nguoc${left <= 10 ? ' sap-het' : ''}`} role="timer" aria-live={left <= 10 ? 'polite' : 'off'}>
+                {t({ vi: 'Còn', en: 'Time left' })} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
+              </span>
+            )}
           </div>
         </div>
       )}

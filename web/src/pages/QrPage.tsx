@@ -52,5 +52,5 @@ export function QrPage() {
   if (!res) return <Loading />;
   // Dùng bản mới nhất từ nội dung đồng bộ nếu có (cùng điểm), để có đủ "Gần đây".
   const poi = data?.pois.find((p) => p.id === res.poi.id) ?? res.poi;
-  return <PlaceView poi={poi} content={data} trigger="qr" scannedLabel={res.qr.label} />;
+  return <PlaceView poi={poi} content={data} trigger="qr" scannedLabel={res.qr.label} qrLimitSec={60} />;
 }
