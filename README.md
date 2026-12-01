@@ -358,3 +358,13 @@ erDiagram
 ```
 
 *Hình: ERD ban đầu của nhóm (lược đồ thực tế xem docs/02-design.md §6.1)*
+
+
+
+.
+.
+.
+.
+..
+.
+
